@@ -261,23 +261,13 @@ impl BuildahEngine {
         if !garbage_tags.is_empty() {
             let mut cmd = self.command("rmi");
             cmd.args(&garbage_tags);
-
-            cmd.stdout(Stdio::null()).stderr(Stdio::null());
-            let mut child = cmd.spawn()?;
-
-            let _guard = ChildGuard::new(&child);
-            child.wait().await?;
+            run_checked(cmd, "Failed to untag images during gc").await?;
         }
 
         if !garbage_ids.is_empty() {
             let mut cmd = self.command("rmi");
             cmd.arg("-f").args(&garbage_ids);
-
-            cmd.stdout(Stdio::null()).stderr(Stdio::null());
-            let mut child = cmd.spawn()?;
-
-            let _guard = ChildGuard::new(&child);
-            child.wait().await?;
+            run_checked(cmd, "Failed to remove images during gc").await?;
         }
 
         Ok(GcReport {
