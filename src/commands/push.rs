@@ -78,13 +78,18 @@ pub async fn run_push(
     ctx: ProjectContext,
     args: PushArgs,
 ) -> Result<()> {
-    let registry_profile = ctx
-        .config
-        .registries
-        .get(&args.registry)
-        .with_context(|| format!("Registry '{}' not configured", args.registry))?;
-
-    let registry_base = &registry_profile.url;
+    let registry_base: String = if let Some(url) = &args.registry_url {
+        url.trim_end_matches('/').to_string()
+    } else if let Some(alias) = &args.registry {
+        ctx.config
+            .registries
+            .get(alias)
+            .with_context(|| format!("Registry '{}' not configured", alias))?
+            .url
+            .clone()
+    } else {
+        bail!("Specify -r/--registry or --registry-url");
+    };
 
     let target_names: Vec<String> = if args.all {
         ctx.state.images.keys().cloned().collect()

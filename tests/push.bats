@@ -60,3 +60,13 @@ setup() {
     run skopeo inspect --tls-verify=false "docker://localhost:$REGISTRY_PORT/solo-a:latest"
     [ "$status" -eq 0 ]
 }
+
+@test "push --registry-url lands at the same place as -r for the same URL" {
+    # "local" (registered in setup_file) and this --registry-url both point
+    # at localhost:$REGISTRY_PORT; the destination FQIN must match either way.
+    run "$DULL" push --all --registry-url "localhost:$REGISTRY_PORT" --insecure --tag viaurl
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"+ localhost/solo-a:latest -> localhost:$REGISTRY_PORT/solo-a:viaurl"* ]]
+
+    skopeo inspect --tls-verify=false "docker://localhost:$REGISTRY_PORT/solo-a:viaurl" >/dev/null
+}

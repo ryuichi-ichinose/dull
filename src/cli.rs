@@ -175,8 +175,11 @@ pub struct PushArgs {
     #[arg(short, long)]
     pub tag: Option<String>,
     /// Registry alias (see 'dull registry ls') to push to
-    #[arg(short = 'r', long)]
-    pub registry: String,
+    #[arg(short = 'r', long, conflicts_with = "registry_url")]
+    pub registry: Option<String>,
+    /// Registry URL to push to directly, bypassing [registries] in dull.toml
+    #[arg(long, conflicts_with = "registry")]
+    pub registry_url: Option<String>,
     /// Max number of images to push concurrently
     #[arg(short = 'j', long)]
     pub jobs: Option<usize>,
