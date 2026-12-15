@@ -136,7 +136,7 @@ impl BuildahEngine {
             .stderr(Stdio::piped())
             .spawn()?;
 
-        let _guard = ChildGuard::new(&child);
+        let guard = ChildGuard::new(&child);
 
         let mut error_buffer: VecDeque<String> = VecDeque::new();
         const ERROR_BUFFER_LINES: usize = 20;
@@ -176,6 +176,9 @@ impl BuildahEngine {
         }
 
         let status = child.wait().await?;
+        if let Some(guard) = guard {
+            guard.disarm();
+        }
         if !status.success() {
             bail!(
                 "BUILD FAILED: {}\nLog:\n{}",
@@ -283,8 +286,11 @@ impl BuildahEngine {
         cmd.stdout(Stdio::null()).stderr(Stdio::null());
         let mut child = cmd.spawn()?;
 
-        let _guard = ChildGuard::new(&child);
+        let guard = ChildGuard::new(&child);
         let status = child.wait().await?;
+        if let Some(guard) = guard {
+            guard.disarm();
+        }
 
         if !status.success() {
             bail!("Clean failed while removing images.");

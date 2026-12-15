@@ -27,6 +27,11 @@ impl ChildGuard {
             pidfd: Some(unsafe { OwnedFd::from_raw_fd(fd as i32) }),
         })
     }
+
+    /// Call after a successful wait(), to skip Drop's signal/poll-thread.
+    pub fn disarm(mut self) {
+        self.pidfd.take();
+    }
 }
 
 fn send_signal(pidfd: i32, sig: i32) {
@@ -74,8 +79,11 @@ pub async fn run_checked(mut cmd: Command, err_context: &str) -> Result<Output> 
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
     let child = cmd.spawn()?;
 
-    let _guard = ChildGuard::new(&child);
+    let guard = ChildGuard::new(&child);
     let output = child.wait_with_output().await?;
+    if let Some(guard) = guard {
+        guard.disarm();
+    }
 
     if !output.status.success() {
         bail!(

@@ -84,7 +84,7 @@ impl SkopeoEngine {
             .stderr(Stdio::inherit())
             .spawn()?;
 
-        let _guard = ChildGuard::new(&child);
+        let guard = ChildGuard::new(&child);
 
         if let Some(password) = auth.password {
             let mut stdin = child.stdin.take().expect("stdin was piped");
@@ -94,6 +94,9 @@ impl SkopeoEngine {
         }
 
         let status = child.wait().await?;
+        if let Some(guard) = guard {
+            guard.disarm();
+        }
 
         if !status.success() {
             bail!("Login failed.");
@@ -145,8 +148,11 @@ impl SkopeoEngine {
                 .stderr(Stdio::inherit())
                 .spawn()?;
 
-            let _guard = ChildGuard::new(&child);
+            let guard = ChildGuard::new(&child);
             let status = child.wait().await?;
+            if let Some(guard) = guard {
+                guard.disarm();
+            }
 
             if !status.success() {
                 bail!("Failed to push image from {} to {}", src_str, dest_str);
