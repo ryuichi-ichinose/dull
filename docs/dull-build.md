@@ -22,8 +22,13 @@ the `[images.X]` key and `<local_tag>` is that image's `local_tag` in
 `--pull=never` stops build from pulling on its own, and before building
 anything, build also checks project storage for tagged images it doesn't
 recognize: anything that isn't one it built itself (`localhost/*`) or one
-`dull.lock` tracks is an error. Pass `--ignore-lock` to skip that check and
-build anyway.
+`dull.lock` tracks is an error.
+
+`--ignore-lock` is for building without `dull.lock`/`dull fetch` at all: it
+switches build to `--pull=missing` (pulling a missing base by name itself,
+instead of requiring it to already be in project storage), and — since an
+untracked base is expected once you're not using the lock — also skips the
+storage check above.
 
 Concurrent invocations against the same project are serialized by a
 `.dull/build.lock` file lock.
