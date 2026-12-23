@@ -7,6 +7,15 @@ container storage isolated from every other project on the machine.
 
 `dull` does not introduce a new build language — most commands are thin wrappers around real `buildah` or `skopeo` invocations.
 
+## Install
+
+Not published to crates.io; install straight from this repo:
+
+```console
+$ cargo install --git https://github.com/ryuichi-ichinose/dull
+$ cargo install --git https://github.com/ryuichi-ichinose/dull --tag v0.2.1   # pin to a specific release
+```
+
 ## Why isolated storage
 
 Rootless `buildah`/`podman` share one container storage per user
