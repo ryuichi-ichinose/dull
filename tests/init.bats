@@ -26,7 +26,7 @@ setup() {
 @test "init writes the baseline tables" {
     run "$DULL" init
     [ "$status" -eq 0 ]
-    toml_json dull.toml | jq -e '.dependencies == [] and .registries == {} and .images == {}' >/dev/null
+    toml_json dull.toml | jq -e '.dependencies == [] and .images == {}' >/dev/null
 }
 
 @test "init does not overwrite an existing dull.toml" {

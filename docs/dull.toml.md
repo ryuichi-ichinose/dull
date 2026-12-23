@@ -11,12 +11,10 @@ $ dull scan      # or: populate [images] from Containerfiles on disk
 
 ## Description
 
-`dull.toml` has four top-level tables, all optional:
+`dull.toml` has three top-level tables, all optional:
 
 ```toml
 dependencies = []
-
-[registries]
 
 [images]
 
@@ -37,17 +35,6 @@ dependencies = [
     "quay.io/fedora/python-312:latest",
     "ghcr.io/astral-sh/uv:latest",
 ]
-```
-
-### `[registries]`
-
-Maps a short alias to a registry URL, managed by
-[dull registry](dull-registry.md) (or edited by hand). `dull push -r`
-takes one of these aliases.
-
-```toml
-[registries.ghcr]
-url = "ghcr.io/myorg"
 ```
 
 ### `[images.X]`
@@ -94,9 +81,6 @@ images = ["app-worker", "app-migrate"]
 
 ```toml
 dependencies = ["docker.io/library/fedora:41", "quay.io/fedora/python-312:latest"]
-
-[registries.ghcr]
-url = "ghcr.io/myorg"
 
 [images.app]
 path = "app/Dockerfile"

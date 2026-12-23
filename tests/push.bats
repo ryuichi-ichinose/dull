@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
-# init/venv/scan/lock/fetch/build/registry are assumed to work (covered by
-# their own *.bats) and are run as plain setup.
+# init/venv/scan/lock/fetch/build are assumed to work (covered by their own
+# *.bats) and are run as plain setup.
 
 load "fixtures/common"
 
@@ -24,7 +24,6 @@ setup_file() {
         "$DULL" lock --insecure >/dev/null
         "$DULL" fetch --insecure >/dev/null
         "$DULL" build --all >/dev/null
-        "$DULL" registry add local "localhost:$REGISTRY_PORT" >/dev/null
     )
 }
 
@@ -44,7 +43,7 @@ setup() {
 }
 
 @test "push lands at exactly <url>/<name>:<tag> (the [images.X] key and its local tag)" {
-    run "$DULL" push --all -r local --insecure
+    run "$DULL" push --all -r "localhost:$REGISTRY_PORT" --insecure
     [ "$status" -eq 0 ]
     [[ "$output" == *"+ localhost/solo-a:latest -> localhost:$REGISTRY_PORT/solo-a:latest"* ]]
 
@@ -52,21 +51,11 @@ setup() {
 }
 
 @test "push --tag overrides only the destination tag, not the name" {
-    run "$DULL" push --all -r local --insecure --tag pushed
+    run "$DULL" push --all -r "localhost:$REGISTRY_PORT" --insecure --tag pushed
     [ "$status" -eq 0 ]
     [[ "$output" == *"+ localhost/solo-a:latest -> localhost:$REGISTRY_PORT/solo-a:pushed"* ]]
 
     skopeo inspect --tls-verify=false "docker://localhost:$REGISTRY_PORT/solo-a:pushed" >/dev/null
     run skopeo inspect --tls-verify=false "docker://localhost:$REGISTRY_PORT/solo-a:latest"
     [ "$status" -eq 0 ]
-}
-
-@test "push --registry-url lands at the same place as -r for the same URL" {
-    # "local" (registered in setup_file) and this --registry-url both point
-    # at localhost:$REGISTRY_PORT; the destination FQIN must match either way.
-    run "$DULL" push --all --registry-url "localhost:$REGISTRY_PORT" --insecure --tag viaurl
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"+ localhost/solo-a:latest -> localhost:$REGISTRY_PORT/solo-a:viaurl"* ]]
-
-    skopeo inspect --tls-verify=false "docker://localhost:$REGISTRY_PORT/solo-a:viaurl" >/dev/null
 }

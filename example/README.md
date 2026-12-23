@@ -59,8 +59,7 @@ Run a registry container from the locked image, then push all images to it:
 ```console
 $ dull shell                     # enter the shell for this project's storage
 $ podman run -d --name example-registry -p 5000:5000 quay.io/libpod/registry:2.8.2
-$ dull registry add local localhost:5000
-$ dull push --all -r local --insecure   # --insecure: this registry serves plain HTTP. Do not do this in real use!
+$ dull push --all -r localhost:5000 --insecure   # --insecure: this registry serves plain HTTP. Do not do this in real use!
 $ curl http://localhost:5000/v2/_catalog # lists the pushed repositories
 $ podman rm -f example-registry
 $ exit

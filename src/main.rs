@@ -39,7 +39,6 @@ async fn run() -> Result<()> {
 
         // Don't need the .dull/ engine environment, just the config.
         Commands::Scan(args) => commands::scan::run_scan(ctx, args),
-        Commands::Registry(args) => commands::registry::run_registry(ctx, args.action),
 
         cmd => {
             let buildah_engine = Arc::new(BuildahEngine::new(ctx.clone())?);

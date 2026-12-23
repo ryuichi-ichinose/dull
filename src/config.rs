@@ -55,11 +55,6 @@ pub enum SecretSource {
     File { file: String },
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
-pub struct RegistryProfile {
-    pub url: String,
-}
-
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct BuildGroup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -70,8 +65,6 @@ pub struct BuildGroup {
 
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct DullConfig {
-    #[serde(default)]
-    pub registries: BTreeMap<String, RegistryProfile>,
     #[serde(default)]
     pub dependencies: Vec<String>,
     #[serde(default)]

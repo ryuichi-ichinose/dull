@@ -72,8 +72,7 @@ $ dull scan                     # find Containerfiles and add them to dull.toml
 $ dull lock                     # resolve dependencies (base images) to digests
 $ dull fetch                    # pull the locked dependencies into local storage
 $ dull build --all              # build every image in dull.toml
-$ dull registry add ghcr ghcr.io/myorg
-$ dull push --all -r ghcr       # push every built image
+$ dull push --all -r ghcr.io/myorg   # push every built image
 ```
 
 May this tool make your uninteresting project even more dull.

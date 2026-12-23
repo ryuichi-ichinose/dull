@@ -13,7 +13,6 @@ pub fn run_init() -> Result<()> {
     }
 
     let conf = DullConfig {
-        registries: BTreeMap::new(),
         dependencies: Vec::new(),
         images: BTreeMap::new(),
         build_groups: BTreeMap::new(),

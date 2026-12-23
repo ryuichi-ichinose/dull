@@ -28,7 +28,7 @@ for its full format.
 
 | Path | Contents |
 |---|---|
-| `dull.toml` | Images, build args/secrets, dependencies, and registry aliases. Checked into git. |
+| `dull.toml` | Images, build args/secrets, and dependencies. Checked into git. |
 | `dull.lock` | Digests resolved for `dependencies` by `dull lock`. Checked into git. |
 | `.dull/dull_state` | Digests of the last successful `dull build`, per image. Local, not checked in. |
 | `.dull/containers/` | This project's isolated buildah/skopeo storage (`storage.conf`, graphroot, tmpdir). Local, not checked in. |
@@ -44,7 +44,6 @@ for its full format.
 | [dull fetch](dull-fetch.md) | Pull locked dependencies into local storage |
 | [dull build](dull-build.md) | Build images defined in dull.toml |
 | [dull push](dull-push.md) | Push built images to a registry |
-| [dull registry](dull-registry.md) | Manage registry aliases used by push |
 | [dull login](dull-login.md) | Log in to a container registry |
 | [dull images](dull-images.md) | List tracked and local images |
 | [dull export](dull-export.md) | Export built images to an OCI layout on disk |

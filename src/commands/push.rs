@@ -3,7 +3,7 @@ use crate::config::ProjectContext;
 use crate::engine::SkopeoEngine;
 use crate::image_reference::ImageReference;
 use crate::output::{self, multi_println};
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use std::path::Path;
 use std::sync::Arc;
@@ -78,18 +78,7 @@ pub async fn run_push(
     ctx: ProjectContext,
     args: PushArgs,
 ) -> Result<()> {
-    let registry_base: String = if let Some(url) = &args.registry_url {
-        url.trim_end_matches('/').to_string()
-    } else if let Some(alias) = &args.registry {
-        ctx.config
-            .registries
-            .get(alias)
-            .with_context(|| format!("Registry '{}' not configured", alias))?
-            .url
-            .clone()
-    } else {
-        bail!("Specify -r/--registry or --registry-url");
-    };
+    let registry_base = args.registry.trim_end_matches('/').to_string();
 
     let target_names: Vec<String> = if args.all {
         ctx.state.images.keys().cloned().collect()

@@ -18,8 +18,6 @@ pub enum Commands {
     Scan(ScanArgs),
     /// Log in to a container registry
     Login(LoginArgs),
-    /// Manage registry aliases used by push/pull
-    Registry(RegistryArgs),
     /// Resolve dependencies to digests and write dull.lock
     Lock(LockArgs),
     /// Pull locked dependencies into local storage
@@ -110,22 +108,6 @@ pub struct LoginArgs {
     pub insecure: bool,
 }
 
-#[derive(Args)]
-pub struct RegistryArgs {
-    #[command(subcommand)]
-    pub action: RegistryAction,
-}
-
-#[derive(Subcommand)]
-pub enum RegistryAction {
-    /// Add or update a registry alias
-    Add { name: String, url: String },
-    /// Remove a registry alias
-    Rm { name: String },
-    /// List configured registry aliases
-    Ls,
-}
-
 #[derive(clap::ValueEnum, Clone, Debug, PartialEq, Eq)]
 pub enum LogsMode {
     Errors,
@@ -174,12 +156,9 @@ pub struct PushArgs {
     /// Override the destination tag (default: each image's local tag)
     #[arg(short, long)]
     pub tag: Option<String>,
-    /// Registry alias (see 'dull registry ls') to push to
-    #[arg(short = 'r', long, conflicts_with = "registry_url")]
-    pub registry: Option<String>,
-    /// Registry URL to push to directly, bypassing [registries] in dull.toml
-    #[arg(long, conflicts_with = "registry")]
-    pub registry_url: Option<String>,
+    /// Registry URL to push to
+    #[arg(short = 'r', long)]
+    pub registry: String,
     /// Max number of images to push concurrently
     #[arg(short = 'j', long)]
     pub jobs: Option<usize>,
