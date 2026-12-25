@@ -1,7 +1,6 @@
 use crate::cli::VenvArgs;
-use crate::config::{ProjectPaths, write_atomic};
+use crate::config::{ProjectContext, write_atomic};
 use anyhow::Result;
-use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
@@ -26,9 +25,8 @@ fn apply_selinux_label(path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn run_venv(args: VenvArgs) -> Result<()> {
-    let root = env::current_dir()?;
-    let paths = ProjectPaths::new(root);
+pub fn run_venv(ctx: ProjectContext, args: VenvArgs) -> Result<()> {
+    let paths = ctx.paths;
 
     if paths.dull_dir.exists() {
         println!("Virtual environment (.dull) already exists. Nothing to do.");

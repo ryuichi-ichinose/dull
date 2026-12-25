@@ -35,7 +35,7 @@ async fn run() -> Result<()> {
 
     match cli.command {
         Commands::Init => unreachable!(),
-        Commands::Venv(args) => commands::venv::run_venv(args),
+        Commands::Venv(args) => commands::venv::run_venv(ctx, args),
 
         // Don't need the .dull/ engine environment, just the config.
         Commands::Scan(args) => commands::scan::run_scan(ctx, args),
