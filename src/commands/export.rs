@@ -50,6 +50,10 @@ pub async fn run_export(
     ctx: ProjectContext,
     args: ExportArgs,
 ) -> Result<()> {
+    if !args.all && args.images.is_empty() {
+        bail!("Specify image names, or use --all");
+    }
+
     let target_names: Vec<String> = if args.all {
         ctx.state.images.keys().cloned().collect()
     } else {
@@ -59,6 +63,15 @@ pub async fn run_export(
     if target_names.is_empty() {
         println!("No images to export. Run 'dull build' first.");
         return Ok(());
+    }
+
+    let mut to_export = Vec::with_capacity(target_names.len());
+    for name in target_names {
+        let local_reference = match ctx.state.images.get(&name) {
+            Some(info) => info.clone(),
+            None => bail!("Image '{}' is not tracked; build it first", name),
+        };
+        to_export.push((name, local_reference));
     }
 
     let base_dir = args.output.unwrap_or_else(|| ctx.paths.root.clone());
@@ -72,9 +85,13 @@ pub async fn run_export(
 
     println!(
         "Exporting {} images to {}: {}",
-        target_names.len(),
+        to_export.len(),
         base_dir.display(),
-        target_names.join(", ")
+        to_export
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
     );
 
     let concurrency = std::thread::available_parallelism().map_or(4, |n| n.get());
@@ -83,18 +100,7 @@ pub async fn run_export(
 
     let mut handles = Vec::new();
 
-    for name in target_names {
-        let local_reference = match ctx.state.images.get(&name) {
-            Some(info) => info.clone(),
-            None => {
-                multi_println(
-                    &multi,
-                    format!("Warning: {} not tracked; build it first.", name),
-                );
-                continue;
-            }
-        };
-
+    for (name, local_reference) in to_export {
         let engine_clone = Arc::clone(&engine);
         let multi_clone = Arc::clone(&multi);
         let semaphore_clone = Arc::clone(&semaphore);

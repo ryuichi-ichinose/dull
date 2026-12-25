@@ -21,15 +21,8 @@ pub async fn run_rmi(engine: &BuildahEngine, mut ctx: ProjectContext, args: RmiA
     for name in &args.images {
         match ctx.state.images.get(name) {
             Some(reference) => tags.push(reference.to_tag_string()),
-            None => {
-                println!("Warning: {} not tracked; skipping.", name);
-            }
+            None => bail!("Image '{}' is not tracked", name),
         }
-    }
-
-    if tags.is_empty() {
-        println!("Nothing to remove.");
-        return Ok(());
     }
 
     engine.remove_images(&tags).await?;
