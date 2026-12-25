@@ -12,8 +12,8 @@ dull push [options] -r <registry-url> [--all | images...]
 
 Pushes images tracked in `.dull/dull_state` (i.e. already built by
 `dull build`) to a registry URL given directly on the command line. An
-image with no state entry, or with no resolvable tag, is skipped with
-a warning rather than failing the whole run.
+image with no state entry, or with no resolvable tag, is an error;
+nothing is pushed until every named target resolves.
 
 Each image is pushed to `<registry-url>/<name>:<tag>`, where `<name>` is
 the `[images.X]` key and `<tag>` is the tag `dull build` recorded in

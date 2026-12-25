@@ -94,11 +94,10 @@ base_a_exists() {
     [[ "$output" == *"Specify an image name"* ]]
 }
 
-@test "rmi <name> on an untracked name is a no-op" {
+@test "rmi <name> on an untracked name is an error" {
     run "$DULL" rmi not-a-real-image
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"not-a-real-image not tracked; skipping"* ]]
-    [[ "$output" == *"Nothing to remove."* ]]
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"not-a-real-image' is not tracked"* ]]
 }
 
 @test "rmi --all wipes project storage and resets dull_state" {

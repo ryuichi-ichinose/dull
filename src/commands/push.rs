@@ -80,6 +80,10 @@ pub async fn run_push(
 ) -> Result<()> {
     let registry_base = args.registry.trim_end_matches('/').to_string();
 
+    if !args.all && args.images.is_empty() {
+        bail!("Specify image names, or use --all");
+    }
+
     let target_names: Vec<String> = if args.all {
         ctx.state.images.keys().cloned().collect()
     } else {
@@ -91,11 +95,34 @@ pub async fn run_push(
         return Ok(());
     }
 
+    let mut to_push = Vec::with_capacity(target_names.len());
+    for name in target_names {
+        let local_reference = match ctx.state.images.get(&name) {
+            Some(info) => info.clone(),
+            None => bail!("Image '{}' is not tracked; build it first", name),
+        };
+        let target_tag = match args.tag.clone().or_else(|| local_reference.tag.clone()) {
+            Some(tag) => tag,
+            None => bail!("Image '{}' has no tag", name),
+        };
+        let dest_reference = ImageReference {
+            registry: Some(registry_base.clone()),
+            name: name.clone(),
+            tag: Some(target_tag),
+            digest: None,
+        };
+        to_push.push((name, local_reference, dest_reference));
+    }
+
     println!(
         "Pushing {} images to {}: {}",
-        target_names.len(),
+        to_push.len(),
         registry_base,
-        target_names.join(", ")
+        to_push
+            .iter()
+            .map(|(name, _, _)| name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
     );
 
     let requires_interactive_prompt = (args.sign_by.is_some()
@@ -119,33 +146,7 @@ pub async fn run_push(
 
     let mut handles = Vec::new();
 
-    for name in target_names {
-        let local_reference = match ctx.state.images.get(&name) {
-            Some(info) => info.clone(),
-            None => {
-                multi_println(
-                    &multi,
-                    format!("Warning: {} not tracked; build it first.", name),
-                );
-                continue;
-            }
-        };
-
-        let target_tag = match args.tag.clone().or_else(|| local_reference.tag.clone()) {
-            Some(tag) => tag,
-            None => {
-                multi_println(&multi, format!("Warning: {} has no tag; skipping.", name));
-                continue;
-            }
-        };
-
-        let dest_reference = ImageReference {
-            registry: Some(registry_base.clone()),
-            name: name.clone(),
-            tag: Some(target_tag),
-            digest: None,
-        };
-
+    for (name, local_reference, dest_reference) in to_push {
         let engine_clone = Arc::clone(&engine);
         let multi_clone = Arc::clone(&multi);
         let semaphore_clone = Arc::clone(&semaphore);

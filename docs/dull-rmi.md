@@ -13,8 +13,7 @@ dull rmi [--all | --keep-tracked | --keep-state | --keep-lock | images...]
 Operates in one of three mutually exclusive modes:
 
 - `images` — remove specific images by name from `.dull/dull_state`
-  and from local storage. A name with no state entry is skipped with
-  a warning.
+  and from local storage. A name with no state entry is an error.
 - `--all` — wipe every image in this project's storage and reset
   `.dull/dull_state` entirely.
 - `--keep-tracked`/`--keep-state`/`--keep-lock` — garbage collect:
