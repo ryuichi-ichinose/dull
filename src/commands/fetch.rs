@@ -17,7 +17,10 @@ async fn fetch_single_image(
     reference: ImageReference,
     is_insecure: bool,
 ) -> Result<String> {
-    let _permit = semaphore.acquire().await.map_err(|e| anyhow::anyhow!(e))?;
+    let _permit = semaphore
+        .acquire()
+        .await
+        .expect("semaphore is never closed");
 
     let pb = multi.add(ProgressBar::new_spinner());
     pb.set_style(
@@ -65,7 +68,7 @@ pub async fn run_fetch(
             if let Some(reference) = ctx.lock.images.get(name) {
                 to_fetch.push((name.clone(), reference.clone()));
             } else {
-                bail!("Image '{}' is not found in the lock file.", name);
+                bail!("Image '{}' is not found in the lock file", name);
             }
         }
     }
@@ -120,7 +123,7 @@ pub async fn run_fetch(
     for (name, handle) in handles {
         match handle.await {
             Ok(Ok(msg)) => successes.push(msg),
-            _ => failed_names.push(name),
+            Ok(Err(_)) | Err(_) => failed_names.push(name), // error body already printed; panics are shown by the panic hook
         }
     }
 
@@ -136,7 +139,7 @@ pub async fn run_fetch(
     }
 
     if !failed_names.is_empty() {
-        bail!("Fetching completed with errors.");
+        bail!("Fetching completed with errors");
     }
 
     println!("Fetched {} dependencies.", successes.len());

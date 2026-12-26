@@ -134,14 +134,16 @@ pub fn load_project_context() -> Result<ProjectContext> {
             break curr;
         }
         if !curr.pop() {
-            bail!("No dull.toml found. Run 'dull init' first.");
+            bail!("No dull.toml found. Run 'dull init' first");
         }
     };
 
     let paths = ProjectPaths::new(root);
 
-    let config_content = fs::read_to_string(&paths.config_file)?;
-    let config: DullConfig = toml::from_str(&config_content)?;
+    let config_content = fs::read_to_string(&paths.config_file)
+        .with_context(|| format!("Failed to read {}", paths.config_file.display()))?;
+    let config: DullConfig =
+        toml::from_str(&config_content).context("Failed to parse dull.toml")?;
 
     let state = if paths.state_file.exists() {
         let content = fs::read_to_string(&paths.state_file)?;
@@ -179,10 +181,10 @@ pub fn write_atomic(path: &Path, content: &str) -> Result<()> {
     tmp_file
         .persist(path)
         .map_err(|e| e.error)
-        .with_context(|| format!("Failed to atomic rename to {:?}", path))?;
+        .with_context(|| format!("Failed to atomic rename to {}", path.display()))?;
 
     let parent_dir = File::open(parent)
-        .with_context(|| format!("Failed to open parent directory {:?}", parent))?;
+        .with_context(|| format!("Failed to open parent directory {}", parent.display()))?;
     parent_dir
         .sync_all()
         .context("Failed to sync parent directory")?;

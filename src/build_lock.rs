@@ -8,16 +8,16 @@ pub struct BuildLock {
 
 impl BuildLock {
     pub fn acquire(path: &Path) -> Result<Self> {
-        let file =
-            File::create(path).with_context(|| format!("Failed to open lock file {:?}", path))?;
+        let file = File::create(path)
+            .with_context(|| format!("Failed to open lock file {}", path.display()))?;
 
         let ret = unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
         if ret != 0 {
             let err = std::io::Error::last_os_error();
             if err.raw_os_error() == Some(libc::EWOULDBLOCK) {
                 bail!(
-                    "Another 'dull build' is already running in this project (lock held on {:?}).",
-                    path
+                    "Another 'dull build' is already running in this project (lock held on {})",
+                    path.display()
                 );
             }
             return Err(err).context("Failed to acquire build lock");

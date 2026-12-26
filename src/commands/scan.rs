@@ -122,7 +122,7 @@ pub fn run_scan(mut ctx: ProjectContext, args: ScanArgs) -> Result<()> {
         if !is_valid_image_name(&name) {
             bail!(
                 "Invalid image name '{}' derived from path '{}'. \
-                 Image names must be OCI compliant (lowercase alphanumeric, dots, underscores, dashes, and slashes).",
+                 Image names must be OCI compliant (lowercase alphanumeric, dots, underscores, dashes, and slashes)",
                 name,
                 rel_path
             );
@@ -147,7 +147,7 @@ pub fn run_scan(mut ctx: ProjectContext, args: ScanArgs) -> Result<()> {
         if let Some(existing) = disk_images.insert(name.clone(), profile.clone()) {
             bail!(
                 "Image name collision detected: The lowercase OCI name '{}' is generated for both '{}' and '{}'.\n\
-                 OCI image names must be unique and lowercase. Please resolve this ambiguity by renaming the directories or files.",
+                 OCI image names must be unique and lowercase. Please resolve this ambiguity by renaming the directories or files",
                 name,
                 existing.path,
                 profile.path
@@ -185,7 +185,7 @@ pub fn run_scan(mut ctx: ProjectContext, args: ScanArgs) -> Result<()> {
             bail!(
                 "Image name collision: '{}' is already configured for '{}', but this scan wants \
                  to use it for the different file '{}'. Rename the existing entry in dull.toml to \
-                 resolve this.",
+                 resolve this",
                 scanned_name,
                 existing.path,
                 profile.path

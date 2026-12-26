@@ -1,6 +1,6 @@
 use crate::cli::VenvArgs;
 use crate::config::{ProjectContext, write_atomic};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
@@ -16,8 +16,8 @@ fn apply_selinux_label(path: &Path) -> Result<()> {
 
     let label = b"system_u:object_r:container_var_lib_t:s0";
     if let Err(e) = xattr::set(path, "security.selinux", label) {
-        // ENOTSUP/EOPNOTSUPP (95): xattrs unsupported or disabled on this filesystem.
-        if e.raw_os_error() == Some(95) {
+        // ENOTSUP/EOPNOTSUPP: xattrs unsupported or disabled on this filesystem.
+        if e.raw_os_error() == Some(libc::EOPNOTSUPP) {
             return Ok(());
         }
         return Err(e.into());
@@ -34,26 +34,29 @@ pub fn run_venv(ctx: ProjectContext, args: VenvArgs) -> Result<()> {
     }
 
     if args.global {
-        fs::create_dir_all(&paths.containers_dir)?;
+        fs::create_dir_all(&paths.containers_dir)
+            .with_context(|| format!("Failed to create {}", paths.containers_dir.display()))?;
         write_atomic(
             &paths.storage_conf,
             "# Intentionally empty: dull uses the host's global container storage.\n",
         )?;
         println!("Initialized .dull/storage.conf (using the host's global container storage)");
     } else {
-        fs::create_dir_all(&paths.storage_dir)?;
-        fs::create_dir_all(&paths.run_dir)?;
+        fs::create_dir_all(&paths.storage_dir)
+            .with_context(|| format!("Failed to create {}", paths.storage_dir.display()))?;
+        fs::create_dir_all(&paths.run_dir)
+            .with_context(|| format!("Failed to create {}", paths.run_dir.display()))?;
         apply_selinux_label(&paths.storage_dir)?;
 
         if is_selinux_enabled() {
             let storage_path = paths.storage_dir.display();
-            println!("Warning: SELinux label is temporary. To persist across relabels:");
-            println!(
+            eprintln!("Warning: SELinux label is temporary. To persist across relabels:");
+            eprintln!(
                 "  sudo semanage fcontext -a -t container_var_lib_t '{}(/.*)?'",
                 storage_path
             );
-            println!("  sudo restorecon -R -v {}", storage_path);
-            println!();
+            eprintln!("  sudo restorecon -R -v {}", storage_path);
+            eprintln!();
         }
 
         let mut overlay_options = format!(
@@ -93,14 +96,16 @@ pub fn run_venv(ctx: ProjectContext, args: VenvArgs) -> Result<()> {
     }
 
     let gitignore_path = paths.dull_dir.join(".gitignore");
-    fs::write(&gitignore_path, "*\n")?;
+    fs::write(&gitignore_path, "*\n")
+        .with_context(|| format!("Failed to write {}", gitignore_path.display()))?;
 
     let dockerignore_path = paths.root.join(".dockerignore");
     let mut needs_dull_ignore = true;
     let mut needs_leading_newline = false;
 
     if dockerignore_path.exists() {
-        let content = fs::read_to_string(&dockerignore_path)?;
+        let content = fs::read_to_string(&dockerignore_path)
+            .with_context(|| format!("Failed to read {}", dockerignore_path.display()))?;
         if content.lines().any(|line| line.trim() == ".dull") {
             needs_dull_ignore = false;
         } else if !content.is_empty() && !content.ends_with('\n') {
@@ -112,7 +117,8 @@ pub fn run_venv(ctx: ProjectContext, args: VenvArgs) -> Result<()> {
         let mut file = OpenOptions::new()
             .create(true)
             .append(true)
-            .open(&dockerignore_path)?;
+            .open(&dockerignore_path)
+            .with_context(|| format!("Failed to open {}", dockerignore_path.display()))?;
 
         if needs_leading_newline {
             writeln!(file)?;

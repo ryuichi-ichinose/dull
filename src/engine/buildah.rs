@@ -47,12 +47,13 @@ impl BuildahEngine {
             .output()
             .is_err()
         {
-            bail!("'buildah' command not found. Install it first.");
+            bail!("'buildah' command not found. Install it first");
         }
         if !ctx.paths.storage_conf.exists() {
-            bail!("Storage not configured. Run 'dull venv' first.");
+            bail!("Storage not configured. Run 'dull venv' first");
         }
-        fs::create_dir_all(&ctx.paths.tmp_dir)?;
+        fs::create_dir_all(&ctx.paths.tmp_dir)
+            .with_context(|| format!("Failed to create {}", ctx.paths.tmp_dir.display()))?;
         Ok(Self { ctx })
     }
 
@@ -101,7 +102,6 @@ impl BuildahEngine {
         let local_ref = reference.to_tag_string();
 
         let iid_file = NamedTempFile::new_in(&self.ctx.paths.tmp_dir)?;
-        let iid_path = iid_file.path().to_str().unwrap();
 
         let pull = if opts.ignore_lock {
             "--pull=missing"
@@ -109,7 +109,8 @@ impl BuildahEngine {
             "--pull=never"
         };
         let mut cmd = self.command("bud");
-        cmd.args(["--format=oci", "--layers=true", pull, "--iidfile", iid_path]);
+        cmd.args(["--format=oci", "--layers=true", pull, "--iidfile"])
+            .arg(iid_file.path());
 
         for (k, v) in opts.build_args {
             cmd.arg("--build-arg").arg(format!("{}={}", k, v));
@@ -140,8 +141,8 @@ impl BuildahEngine {
 
         let mut error_buffer: VecDeque<String> = VecDeque::new();
         const ERROR_BUFFER_LINES: usize = 20;
-        let stdout = child.stdout.take().unwrap();
-        let stderr = child.stderr.take().unwrap();
+        let stdout = child.stdout.take().expect("stdout was piped");
+        let stderr = child.stderr.take().expect("stderr was piped");
 
         let mut stdout_reader = BufReader::new(stdout).lines();
         let mut stderr_reader = BufReader::new(stderr).lines();
@@ -187,7 +188,7 @@ impl BuildahEngine {
             );
         }
 
-        let image_id = fs::read_to_string(iid_path)?.trim().to_string();
+        let image_id = fs::read_to_string(iid_file.path())?.trim().to_string();
 
         let mut digest_cmd = self.command("images");
         digest_cmd.args(["--json", &image_id]);
@@ -283,18 +284,7 @@ impl BuildahEngine {
         let mut cmd = self.command("rmi");
         cmd.arg("-a").arg("-f");
 
-        cmd.stdout(Stdio::null()).stderr(Stdio::null());
-        let mut child = cmd.spawn()?;
-
-        let guard = ChildGuard::new(&child);
-        let status = child.wait().await?;
-        if let Some(guard) = guard {
-            guard.disarm();
-        }
-
-        if !status.success() {
-            bail!("Clean failed while removing images.");
-        }
+        run_checked(cmd, "Failed to remove images during clean").await?;
         Ok(())
     }
 

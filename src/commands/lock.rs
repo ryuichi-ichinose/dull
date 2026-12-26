@@ -3,7 +3,7 @@ use crate::config::{ProjectContext, save_lock};
 use crate::engine::SkopeoEngine;
 use crate::image_reference::{ImageReference, parse_oci_reference};
 use crate::output::{self, multi_println};
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -18,7 +18,10 @@ async fn lock_single_image(
     reference: ImageReference,
     is_insecure: bool,
 ) -> Result<(String, ImageReference)> {
-    let _permit = semaphore.acquire().await.map_err(|e| anyhow::anyhow!(e))?;
+    let _permit = semaphore
+        .acquire()
+        .await
+        .expect("semaphore is never closed");
 
     let pb = multi.add(ProgressBar::new_spinner());
     pb.set_style(
@@ -84,12 +87,12 @@ pub async fn run_lock(
     let mut parsed_deps = BTreeMap::new();
     for dep_str in &ctx.config.dependencies {
         let reference = parse_oci_reference(dep_str)
-            .map_err(|e| anyhow::anyhow!("Failed to parse dependency '{}': {}", dep_str, e))?;
+            .with_context(|| format!("Failed to parse dependency '{}'", dep_str))?;
 
         if reference.registry.is_none() {
             bail!(
                 "Short-name '{}' is forbidden for reproducibility.\n\
-                 Please specify a Fully Qualified Image Name (FQIN) (e.g., 'docker.io/library/ubuntu:latest' or 'quay.io/fedora/fedora:latest').",
+                 Please specify a Fully Qualified Image Name (FQIN) (e.g., 'docker.io/library/ubuntu:latest' or 'quay.io/fedora/fedora:latest')",
                 dep_str
             );
         }
@@ -97,7 +100,7 @@ pub async fn run_lock(
         if reference.tag.is_none() && reference.digest.is_none() {
             bail!(
                 "Tag or digest is missing for '{}'.\n\
-                 For reproducibility, you must explicitly specify a tag or digest (e.g., ':latest' or '@sha256:...').",
+                 For reproducibility, you must explicitly specify a tag or digest (e.g., ':latest' or '@sha256:...')",
                 dep_str
             );
         }
@@ -117,7 +120,7 @@ pub async fn run_lock(
     for target in target_keys {
         let reference = match parsed_deps.get(target) {
             Some(r) => r.clone(),
-            None => bail!("Dependency '{}' is not defined in dull.toml.", target),
+            None => bail!("Dependency '{}' is not defined in dull.toml", target),
         };
 
         let is_locked = ctx.lock.images.contains_key(target);
@@ -224,8 +227,7 @@ pub async fn run_lock(
 
                 ctx.lock.images.insert(ref_str, locked_ref);
             }
-            Ok(Err(_)) => failed_names.push(name), // skopeo failed
-            Err(_) => failed_names.push(name),     // task panicked/cancelled
+            Ok(Err(_)) | Err(_) => failed_names.push(name), // error body already printed; panics are shown by the panic hook
         }
     }
 
@@ -249,7 +251,7 @@ pub async fn run_lock(
     println!("Lock file updated.");
 
     if !failed_names.is_empty() {
-        bail!("Locking completed with errors.");
+        bail!("Locking completed with errors");
     }
 
     Ok(())
