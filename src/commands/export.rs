@@ -150,7 +150,7 @@ pub async fn run_export(
     }
 
     if !failed_names.is_empty() {
-        bail!("Exporting completed with errors.");
+        bail!("Exporting completed with errors");
     }
 
     println!("Exported {} images.", successes.len());

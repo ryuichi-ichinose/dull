@@ -89,7 +89,7 @@ pub async fn run_lock(
         if reference.registry.is_none() {
             bail!(
                 "Short-name '{}' is forbidden for reproducibility.\n\
-                 Please specify a Fully Qualified Image Name (FQIN) (e.g., 'docker.io/library/ubuntu:latest' or 'quay.io/fedora/fedora:latest').",
+                 Please specify a Fully Qualified Image Name (FQIN) (e.g., 'docker.io/library/ubuntu:latest' or 'quay.io/fedora/fedora:latest')",
                 dep_str
             );
         }
@@ -97,7 +97,7 @@ pub async fn run_lock(
         if reference.tag.is_none() && reference.digest.is_none() {
             bail!(
                 "Tag or digest is missing for '{}'.\n\
-                 For reproducibility, you must explicitly specify a tag or digest (e.g., ':latest' or '@sha256:...').",
+                 For reproducibility, you must explicitly specify a tag or digest (e.g., ':latest' or '@sha256:...')",
                 dep_str
             );
         }
@@ -117,7 +117,7 @@ pub async fn run_lock(
     for target in target_keys {
         let reference = match parsed_deps.get(target) {
             Some(r) => r.clone(),
-            None => bail!("Dependency '{}' is not defined in dull.toml.", target),
+            None => bail!("Dependency '{}' is not defined in dull.toml", target),
         };
 
         let is_locked = ctx.lock.images.contains_key(target);
@@ -249,7 +249,7 @@ pub async fn run_lock(
     println!("Lock file updated.");
 
     if !failed_names.is_empty() {
-        bail!("Locking completed with errors.");
+        bail!("Locking completed with errors");
     }
 
     Ok(())

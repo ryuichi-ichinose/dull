@@ -201,7 +201,7 @@ pub async fn run_push(
     }
 
     if !failed_names.is_empty() {
-        bail!("Pushing completed with errors.");
+        bail!("Pushing completed with errors");
     }
 
     println!("Pushed {} images.", successes.len());

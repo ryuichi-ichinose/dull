@@ -77,7 +77,7 @@ async fn run() -> Result<()> {
 
             tokio::select! {
                 result = work => result,
-                () = shutdown_signal() => bail!("Interrupted."),
+                () = shutdown_signal() => bail!("Interrupted"),
             }
         }
     }

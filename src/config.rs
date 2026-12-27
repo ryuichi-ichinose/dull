@@ -134,7 +134,7 @@ pub fn load_project_context() -> Result<ProjectContext> {
             break curr;
         }
         if !curr.pop() {
-            bail!("No dull.toml found. Run 'dull init' first.");
+            bail!("No dull.toml found; run 'dull init' first");
         }
     };
 

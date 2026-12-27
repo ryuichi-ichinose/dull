@@ -27,10 +27,10 @@ impl SkopeoEngine {
             .output()
             .is_err()
         {
-            bail!("'skopeo' command not found. Install it first.");
+            bail!("'skopeo' command not found; install it first");
         }
         if !ctx.paths.storage_conf.exists() {
-            bail!("Storage not configured. Run 'dull init' and 'dull venv' first.");
+            bail!("Storage not configured; run 'dull init' and 'dull venv' first");
         }
         Ok(Self { ctx })
     }
@@ -99,7 +99,7 @@ impl SkopeoEngine {
         }
 
         if !status.success() {
-            bail!("Login failed.");
+            bail!("Login failed");
         }
         Ok(())
     }

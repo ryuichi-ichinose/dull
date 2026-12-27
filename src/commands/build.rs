@@ -49,7 +49,7 @@ pub async fn run_build(
             bail!(
                 "Project storage has tagged images not recorded in dull.lock: {}. \
                  Run 'dull rmi' to remove them, 'dull lock' to track them, \
-                 or build with --ignore-lock to skip this check.",
+                 or build with --ignore-lock to skip this check",
                 untracked.into_iter().collect::<Vec<_>>().join(", ")
             );
         }
@@ -58,9 +58,10 @@ pub async fn run_build(
     let targets: BTreeSet<String> = if args.all {
         ctx.config.images.keys().cloned().collect()
     } else if let Some(group_name) = &args.group {
-        let group = ctx.config.build_groups.get(group_name).with_context(|| {
-            format!("Build group '{}' is not defined in dull.toml.", group_name)
-        })?;
+        let group =
+            ctx.config.build_groups.get(group_name).with_context(|| {
+                format!("Build group '{}' is not defined in dull.toml", group_name)
+            })?;
         let mut set: BTreeSet<String> = group.images.iter().cloned().collect();
         set.extend(group.base.clone());
         set
@@ -309,7 +310,7 @@ pub async fn run_build(
     save_state(&ctx)?;
 
     if !failed_names.is_empty() || !skipped.is_empty() {
-        bail!("Build completed with errors.");
+        bail!("Build completed with errors");
     }
 
     println!("Built {} images.", successes.len());

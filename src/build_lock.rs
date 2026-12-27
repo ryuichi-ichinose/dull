@@ -16,7 +16,7 @@ impl BuildLock {
             let err = std::io::Error::last_os_error();
             if err.raw_os_error() == Some(libc::EWOULDBLOCK) {
                 bail!(
-                    "Another 'dull build' is already running in this project (lock held on {:?}).",
+                    "Another 'dull build' is already running in this project (lock held on {:?})",
                     path
                 );
             }

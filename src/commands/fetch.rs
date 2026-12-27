@@ -65,7 +65,7 @@ pub async fn run_fetch(
             if let Some(reference) = ctx.lock.images.get(name) {
                 to_fetch.push((name.clone(), reference.clone()));
             } else {
-                bail!("Image '{}' is not found in the lock file.", name);
+                bail!("Image '{}' is not found in the lock file", name);
             }
         }
     }
@@ -136,7 +136,7 @@ pub async fn run_fetch(
     }
 
     if !failed_names.is_empty() {
-        bail!("Fetching completed with errors.");
+        bail!("Fetching completed with errors");
     }
 
     println!("Fetched {} dependencies.", successes.len());

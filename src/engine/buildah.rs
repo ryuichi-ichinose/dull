@@ -47,10 +47,10 @@ impl BuildahEngine {
             .output()
             .is_err()
         {
-            bail!("'buildah' command not found. Install it first.");
+            bail!("'buildah' command not found; install it first");
         }
         if !ctx.paths.storage_conf.exists() {
-            bail!("Storage not configured. Run 'dull venv' first.");
+            bail!("Storage not configured; run 'dull venv' first");
         }
         fs::create_dir_all(&ctx.paths.tmp_dir)?;
         Ok(Self { ctx })
