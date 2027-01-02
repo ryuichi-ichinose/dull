@@ -285,18 +285,7 @@ impl BuildahEngine {
         let mut cmd = self.command("rmi");
         cmd.arg("-a").arg("-f");
 
-        cmd.stdout(Stdio::null()).stderr(Stdio::null());
-        let mut child = cmd.spawn()?;
-
-        let guard = ChildGuard::new(&child);
-        let status = child.wait().await?;
-        if let Some(guard) = guard {
-            guard.disarm();
-        }
-
-        if !status.success() {
-            bail!("Clean failed while removing images.");
-        }
+        run_checked(cmd, "Failed to remove images during clean").await?;
         Ok(())
     }
 
