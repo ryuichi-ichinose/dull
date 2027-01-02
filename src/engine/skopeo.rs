@@ -1,7 +1,7 @@
 use crate::config::ProjectContext;
 use crate::engine::{ChildGuard, run_checked};
 use crate::image_reference::ImageReference;
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -82,7 +82,8 @@ impl SkopeoEngine {
             .stdin(stdin_mode)
             .stdout(Stdio::inherit())
             .stderr(Stdio::inherit())
-            .spawn()?;
+            .spawn()
+            .context("Failed to run skopeo")?;
 
         let guard = ChildGuard::new(&child);
 
@@ -116,7 +117,6 @@ impl SkopeoEngine {
         interactive: bool,
     ) -> Result<String> {
         let digest_file = NamedTempFile::new_in(&self.ctx.paths.tmp_dir)?;
-        let digest_path = digest_file.path().to_str().unwrap();
 
         let src_str = source.storage_full_url();
         let dest_str = destination.docker_tag_url();
@@ -137,7 +137,10 @@ impl SkopeoEngine {
             cmd.arg("--sign-passphrase-file").arg(pass_file);
         }
 
-        cmd.args(["--digestfile", digest_path, &src_str, &dest_str]);
+        cmd.arg("--digestfile")
+            .arg(digest_file.path())
+            .arg(&src_str)
+            .arg(&dest_str);
 
         if interactive {
             // Needed for loopback-pinentry setups, where gpg-agent reads the
@@ -146,7 +149,8 @@ impl SkopeoEngine {
                 .stdin(Stdio::inherit())
                 .stdout(Stdio::inherit())
                 .stderr(Stdio::inherit())
-                .spawn()?;
+                .spawn()
+                .context("Failed to run skopeo")?;
 
             let guard = ChildGuard::new(&child);
             let status = child.wait().await?;
@@ -165,7 +169,7 @@ impl SkopeoEngine {
             .await?;
         }
 
-        Ok(fs::read_to_string(digest_path)?.trim().to_string())
+        Ok(fs::read_to_string(digest_file.path())?.trim().to_string())
     }
 
     pub async fn fetch(&self, reference: &ImageReference, insecure: bool) -> Result<String> {
@@ -173,7 +177,6 @@ impl SkopeoEngine {
         let dest_str = reference.storage_tag_url();
 
         let digest_file = NamedTempFile::new_in(&self.ctx.paths.tmp_dir)?;
-        let digest_path = digest_file.path().to_str().unwrap();
 
         let mut cmd = self.command();
         cmd.arg("copy");
@@ -182,7 +185,10 @@ impl SkopeoEngine {
             cmd.arg("--src-tls-verify=false");
         }
 
-        cmd.args(["--digestfile", digest_path, &src_str, &dest_str]);
+        cmd.arg("--digestfile")
+            .arg(digest_file.path())
+            .arg(&src_str)
+            .arg(&dest_str);
 
         run_checked(
             cmd,
@@ -190,7 +196,7 @@ impl SkopeoEngine {
         )
         .await?;
 
-        Ok(fs::read_to_string(digest_path)?.trim().to_string())
+        Ok(fs::read_to_string(digest_file.path())?.trim().to_string())
     }
 
     pub async fn export_to_oci(
@@ -228,10 +234,9 @@ impl SkopeoEngine {
 
         let mut temp_file = NamedTempFile::new_in(&self.ctx.paths.tmp_dir)?;
         temp_file.write_all(&output.stdout)?;
-        let temp_path = temp_file.path().to_str().unwrap();
 
         let mut digest_cmd = self.command();
-        digest_cmd.arg("manifest-digest").arg(temp_path);
+        digest_cmd.arg("manifest-digest").arg(temp_file.path());
 
         let digest_output = run_checked(
             digest_cmd,

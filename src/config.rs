@@ -140,18 +140,22 @@ pub fn load_project_context() -> Result<ProjectContext> {
 
     let paths = ProjectPaths::new(root);
 
-    let config_content = fs::read_to_string(&paths.config_file)?;
-    let config: DullConfig = toml::from_str(&config_content)?;
+    let config_content = fs::read_to_string(&paths.config_file)
+        .with_context(|| format!("Failed to read {}", paths.config_file.display()))?;
+    let config: DullConfig =
+        toml::from_str(&config_content).context("Failed to parse dull.toml")?;
 
     let state = if paths.state_file.exists() {
-        let content = fs::read_to_string(&paths.state_file)?;
+        let content = fs::read_to_string(&paths.state_file)
+            .with_context(|| format!("Failed to read {}", paths.state_file.display()))?;
         toml::from_str(&content).context("Failed to parse dull.state")?
     } else {
         DullState::default()
     };
 
     let lock = if paths.lock_file.exists() {
-        let content = fs::read_to_string(&paths.lock_file)?;
+        let content = fs::read_to_string(&paths.lock_file)
+            .with_context(|| format!("Failed to read {}", paths.lock_file.display()))?;
         toml::from_str(&content).context("Failed to parse dull.lock")?
     } else {
         DullLock::default()
@@ -179,10 +183,10 @@ pub fn write_atomic(path: &Path, content: &str) -> Result<()> {
     tmp_file
         .persist(path)
         .map_err(|e| e.error)
-        .with_context(|| format!("Failed to atomic rename to {:?}", path))?;
+        .with_context(|| format!("Failed to atomic rename to {}", path.display()))?;
 
     let parent_dir = File::open(parent)
-        .with_context(|| format!("Failed to open parent directory {:?}", parent))?;
+        .with_context(|| format!("Failed to open parent directory {}", parent.display()))?;
     parent_dir
         .sync_all()
         .context("Failed to sync parent directory")?;

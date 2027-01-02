@@ -17,7 +17,10 @@ async fn fetch_single_image(
     reference: ImageReference,
     is_insecure: bool,
 ) -> Result<String> {
-    let _permit = semaphore.acquire().await.map_err(|e| anyhow::anyhow!(e))?;
+    let _permit = semaphore
+        .acquire()
+        .await
+        .expect("semaphore is never closed");
 
     let pb = multi.add(ProgressBar::new_spinner());
     pb.set_style(
@@ -38,7 +41,7 @@ async fn fetch_single_image(
             Ok(canonical.to_canonical_string())
         }
         Err(e) => {
-            multi_println(&multi, format!("Error fetching {}:\n{}", name, e));
+            multi_println(&multi, format!("Error fetching {}:\n{:#}", name, e));
             pb.abandon_with_message(format!("{} failed", name));
             Err(e)
         }
@@ -120,7 +123,7 @@ pub async fn run_fetch(
     for (name, handle) in handles {
         match handle.await {
             Ok(Ok(msg)) => successes.push(msg),
-            _ => failed_names.push(name),
+            Ok(Err(_)) | Err(_) => failed_names.push(name), // error body already printed; panics are shown by the panic hook
         }
     }
 

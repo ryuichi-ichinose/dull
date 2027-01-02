@@ -1,4 +1,4 @@
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::process::{Output, Stdio};
 use std::sync::Mutex;
@@ -77,7 +77,9 @@ pub fn finish_pending_kills() {
 
 pub async fn run_checked(mut cmd: Command, err_context: &str) -> Result<Output> {
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
-    let child = cmd.spawn()?;
+    let child = cmd
+        .spawn()
+        .with_context(|| format!("Failed to run {}", cmd.as_std().get_program().display()))?;
 
     let guard = ChildGuard::new(&child);
     let output = child.wait_with_output().await?;

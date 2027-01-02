@@ -3,7 +3,7 @@ use crate::config::{ProjectContext, save_lock};
 use crate::engine::SkopeoEngine;
 use crate::image_reference::{ImageReference, parse_oci_reference};
 use crate::output::{self, multi_println};
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -18,7 +18,10 @@ async fn lock_single_image(
     reference: ImageReference,
     is_insecure: bool,
 ) -> Result<(String, ImageReference)> {
-    let _permit = semaphore.acquire().await.map_err(|e| anyhow::anyhow!(e))?;
+    let _permit = semaphore
+        .acquire()
+        .await
+        .expect("semaphore is never closed");
 
     let pb = multi.add(ProgressBar::new_spinner());
     pb.set_style(
@@ -40,7 +43,7 @@ async fn lock_single_image(
             Err(anyhow::anyhow!("Image not found: {}", reference_str))
         }
         Err(e) => {
-            multi_println(&multi, format!("Error locking {}:\n{}", reference_str, e));
+            multi_println(&multi, format!("Error locking {}:\n{:#}", reference_str, e));
             pb.abandon_with_message(format!("{} failed", reference.to_tag_string()));
             Err(e)
         }
@@ -84,7 +87,7 @@ pub async fn run_lock(
     let mut parsed_deps = BTreeMap::new();
     for dep_str in &ctx.config.dependencies {
         let reference = parse_oci_reference(dep_str)
-            .map_err(|e| anyhow::anyhow!("Failed to parse dependency '{}': {}", dep_str, e))?;
+            .with_context(|| format!("Failed to parse dependency '{}'", dep_str))?;
 
         if reference.registry.is_none() {
             bail!(
@@ -224,8 +227,7 @@ pub async fn run_lock(
 
                 ctx.lock.images.insert(ref_str, locked_ref);
             }
-            Ok(Err(_)) => failed_names.push(name), // skopeo failed
-            Err(_) => failed_names.push(name),     // task panicked/cancelled
+            Ok(Err(_)) | Err(_) => failed_names.push(name), // error body already printed; panics are shown by the panic hook
         }
     }
 

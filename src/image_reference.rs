@@ -1,3 +1,4 @@
+use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -72,9 +73,9 @@ pub fn shorten_digest(digest: &str) -> &str {
     &naked[..12.min(naked.len())]
 }
 
-pub fn parse_oci_reference(s: &str) -> Result<ImageReference, String> {
+pub fn parse_oci_reference(s: &str) -> Result<ImageReference> {
     if s.is_empty() {
-        return Err("reference is empty".to_string());
+        bail!("Reference is empty");
     }
 
     let mut remainder = s;
@@ -113,9 +114,7 @@ pub fn parse_oci_reference(s: &str) -> Result<ImageReference, String> {
     };
 
     if parts.is_empty() || parts.iter().any(|p| p.is_empty()) {
-        return Err(
-            "image name is empty or has an empty path segment (e.g. a double slash)".to_string(),
-        );
+        bail!("Image name is empty or has an empty path segment (e.g. a double slash)");
     }
     let name = parts.join("/");
 

@@ -24,7 +24,10 @@ async fn push_single_image(
     sign_passphrase_file: Option<&Path>,
     interactive: bool,
 ) -> Result<(String, String)> {
-    let _permit = semaphore.acquire().await.expect("Semaphore closed");
+    let _permit = semaphore
+        .acquire()
+        .await
+        .expect("semaphore is never closed");
 
     let pb = multi.add(ProgressBar::new_spinner());
     pb.set_style(
@@ -66,7 +69,7 @@ async fn push_single_image(
             Ok((local_str, dest_str))
         }
         Err(e) => {
-            multi_println(&multi, format!("Error pushing {}:\n{}", name, e));
+            multi_println(&multi, format!("Error pushing {}:\n{:#}", name, e));
             pb.abandon_with_message(format!("{} failed", name));
             Err(e)
         }
@@ -184,8 +187,7 @@ pub async fn run_push(
     for (name, handle) in handles {
         match handle.await {
             Ok(Ok((local_str, dest_str))) => successes.push((local_str, dest_str)),
-            Ok(Err(_)) => failed_names.push(name), // skopeo failed
-            Err(_) => failed_names.push(name),     // task panicked/cancelled
+            Ok(Err(_)) | Err(_) => failed_names.push(name), // error body already printed; panics are shown by the panic hook
         }
     }
 

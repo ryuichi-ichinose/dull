@@ -101,7 +101,8 @@ pub async fn run_build(
         .to_string();
 
     let session_log_dir = ctx.paths.dull_dir.join("logs").join(&timestamp);
-    std::fs::create_dir_all(&session_log_dir)?;
+    std::fs::create_dir_all(&session_log_dir)
+        .with_context(|| format!("Failed to create {}", session_log_dir.display()))?;
 
     let semaphore = Arc::new(Semaphore::new(concurrency));
     let multi = Arc::new(MultiProgress::new());
@@ -166,7 +167,7 @@ pub async fn run_build(
             let _permit = semaphore
                 .acquire()
                 .await
-                .map_err(|_| BuildFailure::Skipped("Semaphore closed".to_string()))?;
+                .expect("semaphore is never closed");
 
             let pb = multi.add(ProgressBar::new_spinner());
             pb.set_style(
@@ -218,7 +219,10 @@ pub async fn run_build(
                             handle.abort();
                         }
                     }
-                    multi_println(&multi, format!("Error building {}:\n{}", reference.name, e));
+                    multi_println(
+                        &multi,
+                        format!("Error building {}:\n{:#}", reference.name, e),
+                    );
                     pb.abandon_with_message(format!("{} failed", reference.name));
                     Err(BuildFailure::Failed)
                 }
